@@ -7,9 +7,9 @@ Download the file for your computer from [Releases](https://github.com/adithyaku
 
 | Your computer | File | How |
 |---|---|---|
-| Mac with Apple Silicon (M1–M5) | `Kural-…-macos-arm64.dmg` | Open it, drag **Kural** into **Applications**. The first time, allow it in Terminal: `xattr -dr com.apple.quarantine /Applications/Kural.app` (Kural isn't signed with a paid Apple ID). |
+| Mac with Apple Silicon (M1–M5) | `Kural-…-macos-arm64.dmg` | Open it, drag **Kural** into **Applications**. Kural isn't signed with a paid Apple ID: the first time, open it, then System Settings → Privacy & Security → **Open Anyway**. (Verify the download first: see `docs/release-signing.md`.) |
 | Ubuntu 22.04 / 24.04 (x64) | `kural_…_amd64.deb` | `sudo apt install ./kural_*_amd64.deb`, then open **Kural Code Editor**, or type `kural .` in a folder. |
-| Windows 10 / 11 (x64) | `Kural-…-windows-x64-setup.exe` | Run it. If Windows says "Windows protected your PC": **More info → Run anyway**. No admin rights needed. |
+| Windows 10 / 11 (x64) | `Kural-…-windows-x64-setup.exe` | Run it. No admin rights needed. Windows will probably say **"Windows protected your PC"** with only **Don't run**: the installer isn't code-signed yet. Click the small **More info** link, then **Run anyway**. Kural's own updates don't ask again. |
 
 Building from the source instead: `./install.sh` in the repository (Mac or Ubuntu). `./install.sh --fresh` installs like
 a brand-new user (your Kural settings and chats move to a backup folder first). `./install.sh --from-scratch-install`
@@ -17,10 +17,21 @@ goes further, for testing a first start: Kural's data is deleted (no backup), Cl
 logged out on the computer, the macOS permissions you gave Kural are reset, and, if you say so, those programs are
 removed too. It asks before changing anything; Ollama and its models stay.
 
-## 2. Get started: where Kural's AI comes from
+## 2. Welcome to Kural
 
-The first time Kural opens, the **Get started** page asks you to pick one: Claude, Google Gemini, ChatGPT (Codex) or your own
-model. Any one is enough; you can add others later.
+Kural opens the editor's **Welcome** page when there are no editors to restore. Under the title it shows your Kural
+version ("Unreleased version · branch (commit)" for a build from the code). **Start** has New File, Open File,
+Open Folder and Clone Git Repository; **Recent** reopens projects; **Walkthroughs** includes **Get started with Kural**,
+the editor's **Learn the Fundamentals** and guides from your installed extensions. There's no VSCodium content on it
+(its "Get started with VSCodium" walkthrough and "VSCodium Announcements" are gone, and Kural fetches nothing from
+VSCodium's GitHub); the editor's own texts say Kural, and Help → Report Issue opens Kural's issues.
+
+Open it again with **Kural: Welcome** in the Command Palette or **Help → Welcome**. The checkbox at the bottom controls
+whether it appears on startup; an existing startup preference is respected. It also comes back when you close the last
+editor tab (not when that tab was Welcome itself); setting `kural.welcomeWhenEmpty` turns that off.
+
+In **Get started with Kural**, choose **Set up your AI** to open the setup page. Pick Claude, Google Gemini,
+ChatGPT (Codex) or your own model. Any one is enough; you can add others later.
 Kural checks every step and helps with it. Until one way passes, nothing runs in the background, so there are no errors.
 
 ### Claude
@@ -33,7 +44,8 @@ Kural checks every step and helps with it. Until one way passes, nothing runs in
 
 ### Your own model
 
-1. **Ollama.** **Get Ollama** (on Ubuntu it runs the installer; on a Mac or Windows it opens the download page).
+1. **Ollama.** **Install Ollama**: Kural downloads Ollama from ollama.com, installs it and starts it (progress in a
+   notification; on Ubuntu the system asks for your password). If it fails, the message offers ollama.com instead.
 2. **A model.** Pick one you have, or download one that fits your computer's memory (the page suggests a few).
 3. **A test.** One request to that model, the way Kural will use it.
 

@@ -32,7 +32,7 @@ Antigravity program, which runs the same Gemini models. Kural uses Antigravity a
    **Install in a terminal instead** runs the commands above in a terminal.
 2. **Logged in.**
    - Gemini: Google's program has no login command; it logs in on its own screen. **Log in** runs that screen in a
-     terminal that Kural reads: Kural opens Google's login page in your browser by itself, and when the screen asks for
+     terminal beside the Get started page (full height, so nothing is hidden below) that Kural reads: Kural opens Google's login page in your browser by itself, and when the screen asks for
      the code Google shows after you log in ("authorization code"), Kural asks you for it in a pop-up and types it in.
      (You can also type in the terminal yourself.) Kural closes the screen once you're logged in. On Windows, the screen
      opens in a plain terminal.
@@ -44,19 +44,60 @@ Antigravity program, which runs the same Gemini models. Kural uses Antigravity a
 
 - The chat in every mode: it reads and edits files, runs commands, and each change can be kept or undone.
   - Codex asks Kural before each command in Agent mode, like Claude.
-  - **Gemini can't ask** before it acts (Google's program has no way to). So in **Agent** mode it edits files but runs
-    no commands; the answer says which commands it didn't run. In **Auto** it runs commands. **Plan** and **Ask** change
-    nothing. A mode change applies from your next message. Undo works for its edits on a best-effort basis.
+  - **Gemini asks through Kural's approval gate.** Google's program has no editor protocol, but it runs *hooks*:
+    Kural adds one entry, `kural-gate`, to `~/.gemini/config/hooks.json`, where Antigravity reads its hooks (your own entries stay; the file before
+    is kept as `hooks.json.kural-backup`). Before each tool call Antigravity runs it and waits for Kural: the same cards
+    and rules as Claude (files outside the project or that run code later, dangerous commands in **Agent**, nothing in **Auto** except a change to the gate's own files; **Plan**
+    and **Ask** change nothing). Undo's copy of a file is taken before the change is allowed. Antigravity's own modes
+    still apply as well: in **Agent** mode it runs no commands (the answer says which it didn't run); in **Auto** it
+    runs them. A mode change stops approvals for the running answer and applies from your next message.
+    - Your own `agy` in a terminal isn't affected: the gate says nothing when Kural didn't start it.
+    - If `hooks.json` can't be read, Kural leaves it alone and doesn't start Gemini (it says why). If a change runs
+      without the gate being asked (an Antigravity version without hooks), Kural stops Gemini and says so.
+    - A project's own `.agents/hooks.json` (loaded by Antigravity only in trusted folders) runs alongside Kural's: it
+      can add a "no" but can't overrule Kural's. It still runs its own command, so trust only folders you trust.
+    - Needs Antigravity 1.3.4 or newer. Kural doesn't start an older one (it never asks the gate): Get started shows
+      the version it found and an **Update for me** button (it runs `agy update`; Google's installer leaves an
+      existing agy as it is), and the chat says to update it.
+    - Checked with the real Antigravity (agy 1.3.4, 13 Oct 2026): a "no" from Kural stops the step, also in Auto.
+      `scripts/verify-agy-gate.sh` checks it again on a computer where `agy` is logged in (after an Antigravity update).
   - Gemini can't read attached pictures directly: Kural saves them where it can open them and tells it where.
 - Ask, Ctrl+K, Apply, commit messages and plain words in the terminal use the chat's model, so these too.
-- The usage meter: Gemini shows its weekly limits; Codex its 5-hour and weekly limits, like Claude.
-- The Account menu: who's logged in, the usage page, switch account, log out.
+- The usage meter: Codex has a Session (5-hour) and a Weekly limit, like Claude: the status bar shows its Session.
+  Gemini has only weekly limits: the status bar shows its name. Hover for every limit; the AI Usage panel has them all.
+- Kural Settings (person icon in the status bar): who's logged in, the usage page, switch account, log out.
+- [[Multiple Agents]]: project teams and discussions, with roles, live activity and shared reports between phases.
+
+## Connectors
+
+- **ChatGPT (Codex)**: added the same way as Claude's (see [[Chat]]): Kural Settings → the ChatGPT card → **Settings** →
+  **Connectors** → **Add connector** (a searchable list, Popular ones first; fill in a token or folder only if it asks).
+  **Sign in** opens the login in your browser when one needs your account. **Add one by hand** takes a command or a web
+  address (like `codex mcp add`); **remove** is the trash icon. New ChatGPT chats use them. It can't use connectors that
+  need a key header (like GitHub's) or the older SSE kind (Atlassian, Asana); the list says so.
+- **Google Gemini**: Kural can't add connectors yet.
+- **Claude**: its connectors are on Claude's page (see [[Chat]]).
 
 ## What needs Claude
 
-- [[Multiple Agents]]
-- Claude Code's connectors, MCP servers, plugins and skills
+- Claude Code's plugins, skills and hooks
 - Linking Jira tickets
 - [[Devices]] work with Claude and Codex, not with Gemini (it can't ask before running a command there)
 
-Switching a chat between Claude, Gemini, Codex and your own model works: the new model gets the conversation so far.
+## Switching between them
+
+Switching a chat between Claude, Gemini, Codex and your own model works in every direction, in the middle of a
+conversation: the new model gets the conversation so far (what you asked and sent, the answers, the steps and their
+results, the files changed, the plan and to-do list, your pictures and PDFs, including attachments sent while it answered).
+A long conversation gets an overview that fits the next model, with a complete local record it can read to recover
+omitted details (see [[Model Router]]). The same happens when you switch an AI's account or log in again:
+a Codex or Gemini chat starts a new conversation that gets the old one; a Claude chat simply goes on.
+
+With **Auto**, Kural also moves a chat to another AI when its AI is at 80 % of a usage limit (Claude to ChatGPT (Codex)
+first, then Gemini), and when an answer stops because the limit was reached it carries that request on with another AI
+at once.
+
+**Switch to another AI near a limit**, on each AI's page in Kural Settings, applies this protection to manually selected
+models too. Turn it on, then set the points on that page: "Move the chat to another AI when the Session limit is [70] %
+used or a Weekly limit is [70] % used" (default 70%; Gemini has Weekly only). Kural waits for active work to finish, preserves
+the same chat and continues a paused request with another available service below its points. See [[Account and Updates]].

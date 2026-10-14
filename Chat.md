@@ -1,7 +1,8 @@
 # Chat
 
-The chat sits on the right (**Ctrl+L**, **Cmd+L** on a Mac). Ask in plain words; Kural reads your project, changes
-files, runs commands and answers. With code selected, Ctrl+L adds it to your message.
+The chat sits on the right: **Ctrl+L** (**Cmd+L** on a Mac) shows it, and pressing it again hides it. Ask in plain
+words; Kural reads your project, changes files, runs commands and answers. With code selected in the editor, Ctrl+L adds
+it to your message instead (also while the chat is open).
 
 ## Modes: how much Kural may do
 
@@ -12,7 +13,15 @@ files, runs commands and answers. With code selected, Ctrl+L adds it to your mes
 | **Plan** | writes a plan and changes nothing; **Build it** carries the plan out (**Ctrl+P** switches Plan on/off) |
 | **Ask** | only answers |
 
-Every file change shows under the answer: open the before/after, **keep** it or **undo** it.
+Every file change shows under the answer: open the before/after, **keep** it or **undo** it. Only your project's files
+are listed: a note the AI writes in the temp folder, or Claude Code's own plans and memory (`~/.claude`), aren't.
+
+**The web, in every mode.** Claude, Google Gemini and ChatGPT (Codex) can search the web and read web pages in all four
+modes, Plan and Ask too (a plan often needs current docs or versions). Claude and Gemini ask first (Allow, or Allow all
+web searches and pages for the rest of the chat), except in Auto: a search changes nothing on your computer, but a web address the AI opens can
+carry your project's data away (for example after it read a page with hidden instructions). Codex uses live search (not
+its cached copy of the web) without asking; the commands it runs still have no internet. A model on this computer has no
+web tools.
 
 **Outside your project, Kural asks first.** In every mode the AI reads (and in Agent mode changes) files in your
 project without asking. A file anywhere else gets a card first: **Read this file?** or **Change this file?** (Allow /
@@ -20,15 +29,40 @@ Skip). Files you attached are fine. That keeps the AI out of your other folders,
 "Kural would like to access your Documents folder" (or Music, Photos…) unless you said yes to such a file. In Auto mode
 nothing asks.
 
+**Files that run code later ask too, even in your project** (Agent mode): git hooks, `.vscode/tasks.json`, `package.json`,
+`.env`, a Makefile, a Dockerfile, GitHub workflows, shell profiles, `CLAUDE.md`, `.mcp.json`, `.npmrc`, Python/Gradle/
+Maven/Cargo build files and editor settings (in any upper/lower case). A page or README the AI reads could try to trick it
+into planting one, so writing one gets a card ("This file can make your computer run something later."). The temp folder
+isn't writable without asking either.
+
 You can change the mode while an answer is running. Agent → Auto: the commands waiting for your OK run at once, and
-later ones don't ask. Auto → Agent: Kural asks before the next command. Switching to Plan or Ask (or back) applies from
+later ones don't ask. Auto is unrestricted: nothing asks, also not the dangerous commands below, and the AI ends each
+answer with a **What I did** list of the commands it ran and the files it changed, so you can see what happened. In Agent
+mode (and after "Allow all") dangerous commands still ask: `sudo`, deleting outside the project
+or the whole project, `curl … | sh`, a forced push to main, `git reset --hard`, `git clean -f`, writing into `/etc`,
+`/usr` or `~/.ssh`, formatting a disk, shutting down. It's a best-effort check of the command's text, not a sandbox.
+Gemini (Antigravity) gets this check through Kural's approval gate (a hook in Antigravity's own settings). "Allow all" covers only the kind of card you gave it on: commands, web searches and pages,
+or one connector's tools. A file outside the project is never covered: it's yes or no each time. It lasts only for the
+mode, model and conversation you gave it in: a new mode, another model (also one Auto picks) or a handoff ends it.
+In Ask and Plan, connectors can only look things up (and ask first); a connector tool that changes something (a pull
+request, a Notion page, a Jira issue) is refused there, also after "Allow all". ChatGPT (Codex) starts Ask and Plan
+without your connectors and its ChatGPT apps, and every mode but Auto without its browser and computer use, because
+Codex doesn't ask Kural before those. Auto → Agent: Kural asks before the next command. Switching to Plan or Ask (or back) applies from
 your next message, because which tools the model has is fixed when it starts.
 
 ## The model menu (bottom of the chat)
 
-- **Model.** Claude's **Opus**, **Sonnet** or **Haiku**, **Google Gemini** and **ChatGPT (Codex)** models (see
-  [[Google Gemini and ChatGPT]]), or a model **on this computer** (see [[Your Own Model]]). You can switch in the middle of a
-  conversation; the new model gets the conversation so far.
+- **Model.** **Auto** (the [[Model Router]] picks a model for each message), Claude's **Opus**, **Sonnet** or **Haiku**,
+  **Google Gemini** and **ChatGPT (Codex)** models (see [[Google Gemini and ChatGPT]]), or a model **on this computer**
+  (see [[Your Own Model]]). Only the AIs you've set up are listed; set one up in Get started or Kural Settings. A model
+  on this computer is listed once you've downloaded one that can chat. You can switch in the middle of a
+  conversation, also to another AI: the new model gets the conversation so far. Long chats get an overview that fits
+  the next model and a complete local record it can read for earlier details. Switching an AI's account carries that
+  record over too.
+- **The gear.** Each section heading in the menu (Auto · Model Router, Claude, Google Gemini, ChatGPT (Codex), On this
+  computer) has a gear button. Auto's opens the Model Router panel; the others open that AI's page in Kural Settings
+  (its connectors, its switch points near a limit, its login). There is no "Configure Model Router…" item any more: use
+  the gear.
 - **Intensity.** Low, Medium, High, Max: how much the model thinks before answering (**Ctrl+M / H / O** in the chat for
   Medium / High / Max). Google Gemini's models come in thinking levels; the menu lists each model once and the
   intensity picks its level (the nearest one the model has; a line under the buttons says which it has).
@@ -38,24 +72,56 @@ your next message, because which tools the model has is fixed when it starts.
   - **Critic**: questions the request and the code, finds flaws.
   - **Learn**: teaches you. It first asks which of the ideas behind your question you already know, explains only the
     ones you don't, then answers the question, and ends with a short question to check you got it.
-- **Multiple agents** (Claude models): a team instead of one assistant. See [[Multiple Agents]].
+  - **Your own moods**: **Add your own mood…** (at the end of the moods) opens **Kural Settings → Moods**. A mood has a
+    name, a one-line hint (shown when you point at it) and instructions for the AI. What works best: who the AI should
+    be and how it works with you ("Work like a pair programmer sitting next to me"), concrete behaviors (what to do
+    first, what to always or never do), the tone and length you want, when to ask you and when to decide, all in a few
+    sentences. Start from an example (Pair programmer, Strict reviewer, Explain like I'm new) and change it. Edit or
+    delete them there too; a chat whose mood you deleted gets the first mood in the menu. They're saved in your
+    settings (`kural.chat.moods`), so **Export settings** takes them along.
+  - **Remove the built-in moods you don't use**, Default too: **Kural Settings → Moods**, the **×** on a mood. **Restore**
+    brings it back. The menu always keeps at least one mood, and a new chat starts with the first one left (setting
+    `kural.chat.hiddenMoods`).
+  - Changing the mood (or the mode) in the middle of a chat applies from your next message: Kural tells the AI what
+    changed along with it.
+- **Multiple agents** (Claude, ChatGPT and Gemini models): a team instead of one assistant. See [[Multiple Agents]].
 
 ## Adding things to your message
 
 - **@** mentions a file in your sentence.
+- **Text from the chat**: select part of an answer (or of a message you sent) and click **Add to chat** beside it. It goes
+  into your message as a quote (its first words; point at it to read it all), and the AI gets the whole selected text
+  (up to 8,000 characters) with your message.
 - **+ → Add files**: files, images, PDFs. You can also paste a screenshot, or hold **Shift** and drag files from Kural's
   own file explorer into the chat. (Dropping files from outside Kural doesn't work: VS Code doesn't pass them on.)
 - **+ → Link ticket** (Claude): link a Jira epic, story or task; Kural then knows which ticket you're working on in every
   message, and reads its details from Jira when needed. Needs the Atlassian connector in Claude (claude.ai → Settings →
   Connectors).
+- **+ → Pick from a browser**: opens the [[Browser]] to select an element of your app and add it here.
 - **+ → Link device**: a Raspberry Pi or another computer over SSH; the AI can then run commands and change files on
   it (see [[Devices]]).
-- The file you're looking at is added by itself ("current file"); click its × to leave it out.
+- The composer shows only context you choose. Attach a file with **@** or **+ → Add files**; opening it does not attach it.
+
+## Side chat
+
+Select text in an answer and press **Ask**. A small box opens right under that answer with your selection quoted. Type a
+question and press Enter: a fast model answers in the box (Haiku, or the lightest Gemini model, or your own
+model if that is all you have). Ask more in the same box and it remembers the side conversation.
+
+- It is separate from the chat: the chat's AI never sees it, it is not a turn, and you can ask while the main answer is
+  still running.
+- Esc or the cross closes the box. With questions in it, it folds into one line, "Side chat · 2 questions", that opens
+  again. It is saved with the answer.
+- It only answers: no tools, no changes to your files. Stop ends an answer that is running.
+- **Add to chat** under a side answer puts that question and answer into your message as a quote.
 
 ## In the answer
 
-- **Thinking.** One steady line above the answer: "Thinking…" with the model's latest thought, then "Thought for 12 s".
-  Click it to read all of it.
+- **How it worked: one dropdown.** Everything the AI did on the way (its thoughts, the files it read, its searches,
+  commands, edits, permissions you answered, and the short notes it wrote between them) is one line above the answer:
+  "Worked for 34 s · 2 thoughts, 3 reads, 1 command". While it works the line says what it's doing now. Click it to see
+  every step. What needs you (a permission card, a question), agents' cards, the team's messages and pictures stay in
+  sight, outside it.
 - **Questions with options.** When a choice is yours, Kural asks with options you can click.
 - **Code blocks** have **Copy**, **Insert** (at your cursor) and **Apply** (Kural applies it to the file and you review
   it, like [[Inline Edit]]).
@@ -63,26 +129,126 @@ your next message, because which tools the model has is fixed when it starts.
   model made. Ask "show me @chart.png" and the chat shows it. Pictures you attach or mention with @ show in your
   message. A picture from the internet shows **Load image** first: loading it would tell that website you read this
   answer.
-- **Links** open in your browser; `file.py:12` style references open the file at that line.
+- **Click a picture** to see it full size in its own tab.
+- **Links** to files (`[install.sh](install.sh)`, `[app.js:12](src/app.js#L12)`) and `file.py:12` style references
+  open the file at that line; a folder shows in the Explorer. When the answer gives only a file's name
+  (`devices.test.js`) or a path from inside another folder, Kural finds that file in your project (not in
+  `node_modules`); if several files have that name, it asks which one. Web links open in Kural's own [[Browser]] tab
+  (so you can pick elements of the page).
 - **Scrolling.** While an answer streams, the chat follows it. Scroll up to read and it stays where you are;
   **Latest** brings you back down.
-- **Stop** (the square button) stops the answer.
+- **Stop** (the square button, or Esc) stops the answer.
+
+## Notifications
+
+When an answer is done, or it needs you (a command or a file to allow, a question, a plan to build, an error, a
+login), Kural shows a system notification, like any app: "Fix the login is done" with the answer's first sentence, or
+"Fix the login needs your OK: Run this command? npm test". Click it to go to that chat. By default it only does this
+while you're not looking: Kural's window isn't in front, or that chat isn't on screen. An agent team's answer notifies
+once, when the whole team is done; Stop doesn't notify (that was you). Each chat has one notification at a time, and it
+goes away when you answer in Kural or open the chat.
+
+Setting `kural.notifications`: **whenAway** (the default), **always**, or **off**.
+
+On a Mac, Kural sends the notification with the system's own notification command, so it shows as **Script Editor**:
+macOS silently dropped the app's own notifications. If none shows, go to System Settings → Notifications, allow
+**Script Editor** and **Kural**, and turn off Focus and Do Not Disturb. **Kural: Test Notification** (Command Palette)
+sends one now and says how it was sent. Kural's log (**Kural: Show Log**) says why each notification was or wasn't
+sent. On Ubuntu, Kural uses `notify-send` (package `libnotify-bin`).
+
+## Your Mac stays awake while a chat works
+
+While any chat is working (an answer, an agent team), the Mac doesn't go to sleep by itself, so a long job isn't
+paused halfway. The screen can still turn off, and closing the lid still sleeps it. When every chat is done, the Mac
+sleeps as usual again. Setting `kural.chat.keepAwake` (on by default) turns this off. macOS only for now.
+
+## Sending while it works (a queue)
+
+Pressing **Enter** while an answer is running doesn't stop it. Your message goes into a queue, shown above the input
+box ("Queued: Kural adds it at its next step"), and the AI takes it in as soon as it can:
+
+- **Into the same answer.** After the command, edit or search it's doing, the AI reads your message and carries on with
+  it. The answer shows it where it arrived: **You added this while it worked**, then what it did after that. Claude,
+  ChatGPT (Codex) and models on your computer do this.
+- **As your next message.** If the answer ends before there was a step to add it at (a short answer with no commands),
+  your message is answered right after, as a new message. Google Gemini always does this.
+
+While it works and you've typed something, the button next to **Stop** sends it (Enter does the same). **Stop** (or
+Esc) stops the answer, and any queued message it hasn't read yet goes back into the input box, so nothing is lost.
+
+## Going back: edit a message, restore the code
+
+Hover a message you sent for two buttons:
+
+- **Edit** puts it back in the input box (with its @ mentions); change it and send. It replaces that message and
+  everything after it, and the AI continues from the conversation before it (it doesn't remember the replaced part).
+  If answers after it changed files, Kural asks whether the code goes back too (**Restore Code** / **Keep Code**).
+  **Cancel** (or Esc) leaves editing.
+- **Restore code** puts back every file the AI changed after that message, as it was before it (like Cursor's
+  checkpoints). The conversation stays; those changes show as Undone. Kural asks first, and says if you edited one of
+  those files yourself since (your edits go too). What commands changed (installs, generated files) isn't undone.
+
+Kural keeps a checkpoint of each file before the AI changes it, on your computer, for 30 days: restoring works after
+a restart and after you pressed **Keep**.
+
+## Context and tokens
+
+Next to the send button, a small ring shows how full the conversation's context window is (for example 5 % of
+Sonnet's 1,000,000 tokens). **Click it to open AI Usage.** Hover it for **tokens in context / context capacity** and
+**tokens consumed** in this chat (read plus written). Near full, the AI starts summarising or forgetting the oldest
+parts: a new chat starts empty. Every AI's tokens per day are in the AI Usage panel ([[Account and Updates]]).
 
 ## Tabs, history, two chats
 
-- **Tabs**: **+** or **Ctrl+Alt+N** for a new chat; **Ctrl+PageDown / PageUp** to switch; **Ctrl+W** to close.
+- **Tabs**: **+** or **Ctrl+Alt+N** for a new chat; **Ctrl+PageDown / PageUp** to switch; **Ctrl+W** to close. A chat
+  you haven't used for 10 minutes and that isn't on screen lets its AI program go (to save memory; at most two idle ones
+  stay ready); it starts again in the same conversation when you open it or send to it, in a second or two.
+- **Fork from here**: hover a message and click the branch icon after the answer finishes (or stop it first).
+  A new chat contains the recorded conversation through that message: messages, attached context, and tool results.
+  Earlier images and PDFs are sent again with your next message if their files are still available. It keeps your
+  model, intensity, mode, mood and linked context. The original chat's conversation stays intact. If answers after
+  that message changed files, Kural first asks whether the code goes back too: **Restore Code** puts those files back
+  as they were at that message (in the original chat those changes then show as Undone), **Keep Code** leaves your
+  files as they are now; closing the question doesn't fork. File-change cards inherited from the original can be
+  reviewed, but **Keep**, **Undo** and **Restore code** in the fork act only on its own changes. Both chats are saved
+  in History. Forking a chat in its own editor opens another editor beside it.
 - **History** (clock button): every chat from every workspace, in full. Search, **pin** chats to the top, delete
   them. A chat from another workspace opens to read; **Open its folder**, or **Continue here** (a new chat here that knows
   the old conversation).
-- **Two chats at once**: the split button in the Kural panel's title bar opens a second chat beside your code. Both can
-  work at the same time; drag it anywhere, even to another screen.
+- **Two chats at once**: drag a chat tab out of the Kural panel into the editor area. It opens there, split the way VS
+  Code splits editors: drop it on a side of an editor to put it beside, above or below, or in the middle to add it as a
+  tab. It shows only that chat (its editor tab is its tab), and the side panel stops listing it until you close the
+  editor. Both chats can work at the same time; move it anywhere, even to another screen. It comes back after a restart.
+  (Command Palette: **Kural: Open a Chat Beside the Code** does the same with a new chat.)
+- **Back to the panel**: the button in that chat editor's title bar, **Move Chat Back to the Kural Panel** (also on its
+  tab's right-click menu): the editor closes and the side panel shows the chat among its tabs. Closing the editor tab
+  also puts it back among the side panel's tabs.
+
+## Commit messages in Source Control
+
+In the Source Control panel, the sparkle button in the commit message box (and in the panel's title bar) writes a
+commit message for you: from your staged changes, or all changes when nothing is staged, in the style of your recent
+commits, with the chat's model. Edit it if you like and commit as usual.
 
 ## Your Claude Code setup
 
 With a Claude model, the chat uses your whole Claude Code setup: MCP servers, connectors, plugins, skills, hooks and
-`CLAUDE.md` files. When you add one, Kural reloads Claude in the same conversation. (Setting
-`kural.chat.fullClaudeCodeSetup`: off = a faster, minimal setup.) The full Claude Code terminal is one shortcut away:
-**Ctrl+Esc**.
+`CLAUDE.md` files. You manage the connectors in Kural, not in a terminal:
+
+1. **Kural Settings → Settings** on the Claude card (or the gear beside Claude in the model menu). That opens Claude's page.
+2. **Connectors → Add connector.** Search, or pick one from Popular.
+3. **Add.** Fill in a token or a folder only if it asks. On a Mac and Linux Kural keeps the token in a private file and the
+   connector reads it when it starts, so other programs on your computer never see it. A result from the public MCP directory (not one of the Popular ones) first shows the exact
+   command or address it will run, since nobody checked it: add it only if you trust it.
+4. **Sign in**, if the connector needs your account. A terminal opens: type `/mcp`, pick the connector, then Authenticate.
+
+Connectors are added for all your projects, and your chats continue. **Add one by hand** at the bottom of the list takes a
+command or a web address. **Remove** is the trash icon; connectors from claude.ai are changed on claude.ai.
+
+Small options on Claude's page: **Use my Claude Code setup (connectors, plugins, skills)** is the checkbox (setting
+`kural.chat.fullClaudeCodeSetup`); off = a faster, minimal setup. **Reload** starts Claude again.
+
+The model menu no longer shows the setup. The full Claude Code terminal is one shortcut away: **Ctrl+Esc**.
 
 ## Asking about Kural
 
